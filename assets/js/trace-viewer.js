@@ -6,7 +6,7 @@
   const NODES = [
     { step: 1, name: "接收输入", sub: "ROOM → Core", status: "Core 已接收消息，准备 Graph 召回…", bridge: "前端 → Core" },
     { step: 2, name: "关系命中与聚合", sub: "关系投票 → 12 候选", status: "向量 + BM25 直接命中关系并投票聚合成事件…", bridge: "Core · 关系图谱" },
-    { step: 3, name: "Jev 过滤与组装", sub: "12→3→2 · 612 tok", status: "Jev 过滤干扰并去重，组装首轮 Prompt…", bridge: "Jev 过滤 · 预算" },
+    { step: 3, name: "JevK5-4B 过滤与组装", sub: "12→3→2 · 612 tok", status: "Jev 过滤干扰并去重，组装首轮 Prompt…", bridge: "Jev 过滤 · 预算" },
     { step: 4, name: "Main #1 · search", sub: "返回 3 条候选", status: "线索缺并发数，模型发起语义搜索…", bridge: "Main ⇄ Runtime" },
     { step: 5, name: "Main #2 · open", sub: "展开 #1 → L0", status: "按编号回查 L0 原话与截图元数据…", bridge: "Main ⇄ L0 原证" },
     { step: 6, name: "Main #3 · 输出", sub: "1,114 tok → 答复", status: "", bridge: "Core → 前端投递" }
@@ -662,9 +662,9 @@
       const used = Number(step1.prompt_tokens) || 612;
 
       addHead(
-        "03 · Jev 语义过滤、历史去重与上下文组装",
+        "03 · JevK5-4B 语义过滤、历史去重与上下文组装",
         `输入 ${fmtNum(used)} / ${fmtNum(limit)} tok · 样例阈值 ${threshold.toFixed(2)}`,
-        "关系投票把范围缩到了 12 条达标候选，但「第一轮预跑」同样有 3 条关系命中——这一步由 Jev 区分最终轮与预跑，再对照左侧历史去重后组装首轮 Prompt。"
+        "关系投票留下 12 条达标候选，其中「第一轮预跑」也有 3 条关系命中。本轮由 Jev 区分最终轮与预跑，再对照左侧历史去重并组装首轮 Prompt。Jev 不可用或超时无法完成筛选时，运行时自动沿用 Graph 候选排序。"
       );
 
       const funnel = el("div", "funnel-inline");
