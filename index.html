@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fa">
+  <meta name="description" content="Mio：多渠道有状态 AI Agent 运行时、可追溯长期记忆与单卡本地推理实测。">
+  <title>Mio · 多渠道有状态 AI Agent</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <script src="./assets/js/app.js" defer></script>
+</head>
+<body id="top">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span class="brand-name">Mio</span>
+      </a>
+      <nav aria-label="页内导航">
+        <a href="#architecture">架构</a>
+        <a href="#memory">记忆</a>
+        <a href="#quality">取舍与实测</a>
+        <a class="nav-pill" href="./trace-viewer.html">Trace 回放 ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="band band-hero" aria-labelledby="hero-title">
+      <div class="wrap hero">
+        <div class="hero-copy">
+          <p class="hero-meta">独立开发 · 2026.05 至今</p>
+          <h1 id="hero-title">Mio</h1>
+          <p class="lead">多渠道有状态 AI Agent 运行时</p>
+          <p class="hero-desc">Web、CLI、微信共用一套 FastAPI + SQLite Core，支持前台打断、异步长期记忆与自主调度。</p>
+          <dl class="metrics" aria-label="长期运行规模">
+            <div><dt>沉淀对话</dt><dd>4,000+</dd></div>
+            <div><dt>记忆事件</dt><dd>285</dd></div>
+            <div><dt>实体节点</dt><dd>116</dd></div>
+            <div><dt>可溯源关系</dt><dd>1,409</dd></div>
+          </dl>
+          <div class="actions">
+            <a class="button primary" href="./trace-viewer.html">交互式 Trace 回放 ↗</a>
+            <a class="button" href="https://github.com/hasyur/Mio" target="_blank" rel="noopener">GitHub</a>
+          </div>
+        </div>
+
+        <figure class="demo">
+          <div class="demo-stage">
+            <button type="button" class="demo-start" id="demo-play" aria-label="播放 Mio 60 秒沙盒实录" aria-controls="demo-video">
+              <img src="./assets/media/demo-poster.jpg" width="1280" height="720" alt="实录中的前端对话界面与 Core 实时事件日志分屏">
+              <span class="demo-scrim" aria-hidden="true"></span>
+              <span class="demo-play-badge" aria-hidden="true">
+                <span class="play-icon">▶</span>
+                <span>播放 60 秒实录</span>
+              </span>
+            </button>
+            <video id="demo-video" controls preload="none" playsinline poster="./assets/media/demo-poster.jpg" src="./assets/media/demo.mp4" aria-label="Mio 隔离沙盒实录" hidden></video>
+          </div>
+          <figcaption>
+            <span>打断抢占 · 主动提醒 · 记忆沉淀 · Token 预算</span>
+            <a id="bilibili-link" data-bilibili-url="" hidden>B 站观看 ↗</a>
+          </figcaption>
+          <p id="video-status" role="status" hidden>浏览器无法直接播放，<a href="./assets/media/demo.mp4">点击打开 MP4</a>。</p>
+        </figure>
+      </div>
+      <a class="scroll-cue" href="#architecture" aria-label="向下查看系统架构">↓ 系统架构</a>
+    </section>
+
+    <section class="band band-white" id="architecture" aria-labelledby="arch-heading">
+      <div class="wrap section">
+        <h2 id="arch-heading">系统架构</h2>
+        <figure class="diagram">
+          <a class="diagram-link" href="./assets/media/architecture-01.png" aria-label="点击放大系统架构图">
+            <img src="./assets/media/architecture-01.png" width="1680" height="1325" alt="共享核心与三大子系统，展示渠道接入、前台对话、长期记忆与自主调度之间的关系">
+          </a>
+        </figure>
+
+        <div class="notes-grid" id="context">
+          <div class="note-item">
+            <h3>上下文预算</h3>
+            <p>单槽 <code>32k</code>、输入软目标 <code>10k</code>；按服务端返回的 <code>prompt_tokens</code> 动态裁剪历史，近期原话已覆盖的事件自动去重。</p>
+          </div>
+          <div class="note-item">
+            <h3>工具边界</h3>
+            <p><code>persona</code>、<code>schedule</code>、<code>deep_recall</code> 均做 JSON Schema 校验；模型只做语义决策，ID、时间与落盘由代码控制。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-soft" id="memory" aria-labelledby="memory-heading">
+      <div class="wrap section">
+        <h2 id="memory-heading">长期记忆</h2>
+        <figure class="diagram">
+          <a class="diagram-link" href="./assets/media/architecture-02.png" aria-label="点击放大长期记忆架构图">
+            <img src="./assets/media/architecture-02.png" width="1480" height="974" loading="lazy" alt="一段对话如何成为长期记忆：L0 原始证据、Pending 待定事件、L1 事件、Graph 知识图谱与中断恢复">
+          </a>
+        </figure>
+
+        <div class="notes-grid">
+          <div class="note-item">
+            <h3>关系召回与降级</h3>
+            <p>向量 + BM25 直接命中带事件 ID 的关系整句，按关系投票汇聚事件（≥2 条）与实体（≥3 处支持），再由本地 <code>JevK5-4B</code> 过滤；评分超时时沿用 Graph 顺序，不阻塞主对话。</p>
+          </div>
+          <div class="note-item">
+            <h3>按需回查原证</h3>
+            <p>摘要不够时模型调用 <code>deep_recall</code> 翻页选候选，再沿来源引用回溯 L0 原话与原图。</p>
+          </div>
+        </div>
+
+        <div class="trace-strip" id="lab">
+          <div>
+            <h3>单轮执行 Trace 回放</h3>
+            <p>查看一次 Graph 回合的候选命中、去重注入、<code>deep_recall</code> 工具调用与 Token 预算变化（合成样本）。</p>
+          </div>
+          <a class="button primary" href="./trace-viewer.html">打开交互回放 ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-white band-last" id="quality" aria-labelledby="quality-heading">
+      <div class="wrap section">
+        <h2 id="quality-heading">取舍与推理实测</h2>
+
+        <div class="tradeoff-grid">
+          <div class="tradeoff-item">
+            <h3>L0 保留原证</h3>
+            <p>L0 不可变，L1 与图谱均可按游标重建；代价是派生存在异步延迟。</p>
+          </div>
+          <div class="tradeoff-item">
+            <h3>前台优先抢占</h3>
+            <p>新消息直接打断在途推理与后台唤醒，接续时只复用已完成的工具结果。</p>
+          </div>
+          <div class="tradeoff-item">
+            <h3>双路按需召回</h3>
+            <p>常态只注精简线索控预算，需要细节时再走工具轮次回查原文原图。</p>
+          </div>
+        </div>
+
+        <div class="bench-block">
+          <div class="bench-head">
+            <h3>单卡双槽实测</h3>
+            <p class="bench-spec">Gemma 4 26B A4B MXFP4 · RTX 5060 Ti 16 GiB · llama.cpp 双槽（前后台并行）· 2026-11-28</p>
+          </div>
+
+          <div class="table-wrap" tabindex="0" role="region" aria-label="单卡推理实测数据表">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">场景</th>
+                  <th scope="col">条件</th>
+                  <th scope="col">实测结果</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">双路长上下文</th>
+                  <td>Q8_0 KV · 关 MTP</td>
+                  <td><strong>32,600</strong> token / 槽未截断；prefill <strong>2,291 / 2,135 tok/s</strong></td>
+                </tr>
+                <tr>
+                  <th scope="row">双路图文</th>
+                  <td>同档位 · mmproj 在 GPU</td>
+                  <td>两张 <code>1,680×1,536</code> 图均正确，单图 <strong>4.7–5.0 s</strong></td>
+                </tr>
+                <tr>
+                  <th scope="row">代码生成</th>
+                  <td>Q8_0 KV · 同 offload 对比</td>
+                  <td>关 MTP <strong>33.1 tok/s</strong> / 槽；开 MTP4 <strong>53.0 / 51.4 tok/s</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Python · FastAPI · SQLite · llama.cpp</span>
+      <div class="footer-links">
+        <a href="https://github.com/hasyur/Mio" target="_blank" rel="noopener">Mio ↗</a>
+        <a href="https://github.com/hasyur/RefraTranslator" target="_blank" rel="noopener">RefraTranslator ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="diagram-viewer" aria-label="架构原图预览">
+    <div class="dialog-toolbar">
+      <button id="diagram-scale" type="button" aria-pressed="false">原始尺寸</button>
+      <form method="dialog"><button type="submit" autofocus>关闭</button></form>
+    </div>
+    <div class="dialog-scroll" tabindex="0"><img id="diagram-image" alt=""></div>
+  </dialog>
+</body>
+</html>
